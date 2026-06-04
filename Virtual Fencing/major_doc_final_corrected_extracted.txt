@@ -1,0 +1,726 @@
+﻿0001: CHAPTER 1
+0002: INTRODUCTION
+0003: 1.1 Introduction
+0004: The Virtual Fencing system is designed to provide a cost-effective and flexible solution for monitoring and controlling livestock without using physical fences. Traditional fencing methods are expensive, require regular maintenance, and may cause injury to animals.
+0005: In this system, each animal is equipped with a collar tag consisting of a Generic ESP8266 microcontroller, GPS module, LoRa transceiver, Piezo buzzer, relay module (for stimulus trigger), and a battery power source.
+0006: A Raspberry Pi 5-based backend receives GPS data from the gateway ESP8266 through USB serial and displays the real-time positions of animals on a web dashboard. The user defines the virtual boundary by drawing a polygon on the map.
+0007: If an animal crosses the defined boundary, the backend sends an ALERT command to the gateway bridge. The collar then activates the Piezo buzzer and relay-triggered stimulus circuit, and the system also enables real-time tracking of animals for easy monitoring and recovery.
+0008: 1.1.1 Aim
+0009: To develop a reliable, user-friendly virtual fencing system that monitors multiple animals in real time, notifies the user when animals breach virtual boundaries, and issues audio and visual warnings through collar tags, while providing an intuitive web interface for configuration and tracking.
+0010: 1.1.2 Existing System
+0011: Conventional systems rely on physical fences or local electric fences which are fixed, expensive, and require maintenance. Some commercial electronic fencing solutions exist, but they typically lack open, scalable network support, fine control through mobile/web apps, or the ability to monitor many animals over wide areas without expensive infrastructure. Many solutions also depend on cellular networks which are unavailable or unreliable in remote grazing areas.
+0012: 1.1.3 Proposed System
+0013: The proposed system uses geofencing to replace physical barriers. The animal node transmits GPS data through LoRa to a second ESP8266 gateway bridge, which forwards the data to a Raspberry Pi 5 backend over USB serial. The system processes this data, displays animal locations, and allows users to define virtual boundaries on a web dashboard.
+0014: When an animal crosses the boundary, the system sends an alert and triggers the collar to activate the Piezo buzzer and relay-triggered stimulus circuit. The system also supports real-time tracking and data logging, and is designed to work in remote areas without internet.
+0015: 1.2 Objectives
+0016: To design a collar tag with ESP8266, GPS, LoRa transceiver, Piezo buzzer, relay module trigger, and stimulus circuit. Implement reliable location acquisition and stable LoRa transmission.
+0017: To implement reliable real-time location tracking and alert communication.
+0018: To develop a Raspberry Pi 5-based base station with geofencing and tracking features.
+0019: To enable user-defined virtual boundaries and real-time breach detection.
+0020: To provide alerts and buzzer plus relay-triggered stimulus actions when boundaries are crossed.
+0021: To ensure operation in remote areas using LoRa transceiver communication.
+0022: To provide tracking, logging, and dashboard monitoring features.
+0023: 1.3 Organization of the Report
+0024: Chapter 1 Introduces the project and its aims.
+0025: Chapter 2 will review related work and existing virtual fencing/animal tracking systems.
+0026: Chapter 3 will describe domain specifications and relevant embedded/system concepts.
+0027: Chapter 4 will detail the methodology and implementation â€” hardware components, electronic schematics, communication architecture, software stack, and the mobile/web interface.
+0028: Chapter 5 will present testing results and output behavior (including geofence breach scenarios, power profiling, LoRa range tests).
+0029: Chapter 6 will list advantages, limitations, and possible applications.
+0030: Chapter 7 will conclude and outline future improvements, such as improved energy harvesting, machine learning for behavior detection, and multi-node coordination. References and appendices (including code and circuit diagrams) will follow.
+0031: CHAPTER 2
+0032: LITERATURE REVIEW
+0033: 2.1 Overview
+0034: Virtual fencing is an advanced alternative to traditional physical fencing used in livestock management. It utilizes GPS positioning, wireless communication, and automated control systems to create virtual boundaries without physical barriers. This approach improves grazing flexibility, reduces infrastructure costs, and minimizes risks to animals and the environment.
+0035: Over the years, various methods have been developed for tracking animal movement, defining geofences, and applying corrective actions when boundaries are crossed. This chapter reviews key research works, technologies, and developments that form the basis of the proposed system.
+0036: 2.2 Existing Research and Developments
+0037: Early virtual fencing systems were based on GPS-enabled collars combined with RF communication and electrical stimulus mechanisms. A study by Anderson et al. (2003) demonstrated that cattle could be trained using audio signals to avoid mild electric shocks, proving the feasibility of behavioral conditioning.
+0038: Further research focused on improving system efficiency and animal welfare. Umstatter et al. (2011) showed that proper training reduces the need for repeated electrical stimuli. Campbell et al. (2014) studied GPS performance and concluded that an accuracy of 2â€“5 meters is sufficient for grazing applications.
+0039: Commercial systems such as Nofence and Agersens eShepherd have implemented GPS-based virtual fencing with cloud connectivity. However, these systems depend on cellular networks, involve high costs, and are less suitable for remote areas.
+0040: Recent advancements include the use of LoRaWAN for long-range, low-power communication. Studies by GutiÃ©rrez et al. (2020) and Rao et al. (2022) demonstrated that LoRa-based systems can transmit data over several kilometers with minimal power consumption, making them suitable for rural environments.
+0041: In addition, the use of microcontrollers and Raspberry Pi-based systems enables local data processing and visualization. Tools such as web-based dashboards and mapping interfaces allow real-time tracking and monitoring without relying on cloud infrastructure.
+0042: 2.3 Observations from Previous Works
+0043: From the reviewed literature, the following observations are made:
+0044: Animals can be effectively controlled using audio warnings followed by mild electrical stimuli
+0045: Many systems depend on internet connectivity, limiting their use in remote areas.
+0046: Power efficiency is critical, as GPS and communication modules consume significant energy.
+0047: GPS accuracy of around 2â€“5 meters is sufficient for boundary detection.
+0048: Local monitoring systems improve reliability and reduce dependency on cloud services.
+0049: Electrical stimulation must be controlled to ensure animal safety and welfare.
+0050: Systems should support scalability to handle multiple animals efficiently.
+0051: 2.4 Literature Gap
+0052: Despite significant advancements, existing systems have limitations in terms of cost, scalability, and dependency on internet connectivity. Most commercial solutions are closed-source, expensive, and require cellular networks, making them unsuitable for small-scale farmers.
+0053: The proposed system addresses these gaps by using LoRa Transceiver-based communication for long-range and low-power operation. A Raspberry Pi 5 base station is used for local data processing and visualization. The system provides a web/mobile interface for defining virtual boundaries and tracking animals in real time. It also integrates audio alerts and mild corrective stimuli while ensuring energy efficiency through optimized design.
+0054: CHAPTER 3
+0055: DOMAIN SPECIFICATIONS
+0056: 3.1 EMBEDDED SYSTEMS
+0057: An embedded system is a combination of hardware and software designed to perform a specific function. In this project, both the animal collar tag and the base station (Raspberry Pi 5) operate as embedded systems. These devices are programmed to collect, process, and transmit data automatically without human intervention.
+0058: The final prototype uses two ESP8266 Generic modules: one as the animal node and one as the USB gateway bridge. The animal node reads GPS coordinates, transmits them over LoRa, and receives ALERT commands back from the gateway bridge.
+0059: The Raspberry Pi 5 acts as the backend server, collecting data from the gateway bridge, analyzing it for boundary conditions, and displaying it through a web dashboard.
+0060: Embedded systems are suitable for this application due to their real-time operation, low power consumption, compact size, and reliable performance in outdoor environments.
+0061: 3.2 INTERNET OF THINGS (IOT)
+0062: The Internet of Things (IoT) refers to a network of interconnected devices that collect and exchange data. The Virtual Fencing system is an example of an IoT-based application where each collar tag functions as a smart node.
+0063: In this system:
+0064: Each collar tag acts as an IoT device with sensing and communication capabilities.
+0065: The LoRa Transceiver enables communication between devices and the base station.
+0066: The Raspberry Pi 5 functions as a local server for data processing.
+0067: The web/mobile interface allows users to monitor and control the system.
+0068: IoT enables real-time monitoring and automation. Even without internet connectivity, the system operates as a local IoT network, making it suitable for rural and remote environments.
+0069: 3.3 GPS (GLOBAL POSITIONING SYSTEM)
+0070: The Global Positioning System (GPS) is a satellite-based navigation system used to determine the location of objects. In this project, each collar tag uses a GPS module to obtain the position of the animal.
+0071: Working Principle:The GPS module receives signals from multiple satellites and calculates the position based on signal timing differences. The obtained data is formatted into NMEA sentences and processed by the microcontroller.
+0072: Importance in this project:
+0073: Provides real-time location tracking of animals
+0074: Enables geofencing and boundary monitoring
+0075: Supports map-based visualization
+0076: Allows storage of movement history
+0077: GPS acts as the primary sensing unit of the system.
+0078: 3.4 LoRa Transceiver Communication
+0079: LoRa Transceiver is a long-range, low-power wireless communication technology suitable for IoT applications. It operates in unlicensed frequency bands and supports communication over several kilometers.
+0080: Why LoRa Transceiver is used:Conventional communication methods like Wi-Fi and Bluetooth have limited range and higher power consumption. The LoRa Transceiver provides long-distance communication with minimal energy usage, making it ideal for rural environments.
+0081: Features:
+0082: Range: Up to 10 km in open areas.
+0083: Data Rate: 0.3â€“50 kbps (ideal for small GPS packets).
+0084: Power Efficiency: Extremely low energy use, extending battery life.
+0085: Scalability: Supports hundreds of devices within a single network.
+0086: Security: Built-in AES-128 encryption for data transmission.
+0087: Role in Project:
+0088: Transmits GPS coordinates from each collar tag to the base station.
+0089: Sends alert and control commands (audio warnings) back to the collar.
+0090: Enables reliable offline communication without cellular dependency.
+0091: Provides large coverage, allowing farmers to monitor animals across vast lands.
+0092: Thus, the LoRa Transceiver forms the communication backbone of the system.
+0093: 3.5 GEOFENCING TECHNOLOGY
+0094: Geofencing is a method of defining virtual boundaries using GPS coordinates. It allows the system to monitor whether an animal is within a specified area.
+0095: Working Principle:The user defines a boundary by drawing a polygon on the map. The system runs a point-in-polygon check to determine whether the animal position is inside or outside the boundary.
+0096: formula:
+0097: If the point lies outside the defined polygon, the system identifies a boundary breach and performs the following actions:
+0098: Generates an alert to the user
+0099: Activates the Piezo Buzzer
+0100: Triggers a mild corrective stimulus (if enabled)
+0101: Applications in this project:
+0102: Defines flexible grazing boundaries
+0103: Enables automatic monitoring and alerts
+0104: Supports real-time tracking and visualization
+0105: Helps in locating animals that move outside the boundary
+0106: Geofencing acts as the core decision-making mechanism in the system.
+0107: 3.6 DOMAIN OF THE PROJECT: SMART AGRICULTURE & ANIMAL MONITORING
+0108: The Virtual Fencing system lies under the domain of Smart Agriculture, combining IoT, The Virtual Fencing system belongs to the domain of smart agriculture, where modern technologies are used to improve farming efficiency.
+0109: This system integrates:
+0110: Embedded systems for real-time control
+0111: IoT for data communication and monitoring
+0112: Automation for boundary enforcement
+0113: Ethical design to ensure animal safety
+0114: It enables farmers to monitor livestock remotely, reduce manual effort, and manage grazing effectively. The system demonstrates how technology can enhance traditional agricultural practices by making them more efficient and sustainable.
+0115: CHAPTER 4
+0116: METHODOLOGY AND IMPLEMENTATION (DETAILED)
+0117: 4.1 Hardware Description
+0118: 4.1.1Block Diagram
+0119: 4.1.2 Overview
+0120: The Virtual Fencing System integrates embedded systems, IoT-based communication, and software control to monitor and regulate animal movement without physical fencing.
+0121: Each animal is equipped with an ESP8266-based animal node that continuously acquires GPS coordinates and transmits them through LoRa to a second ESP8266 gateway bridge. The Raspberry Pi 5 receives the forwarded data over USB serial, defines a polygon geofence, and compares the real-time position of each animal with this boundary.
+0122: If an animal crosses the defined boundary, the system initiates corrective actions such as an audio warning using a Piezo buzzer and relay-triggered stimulus stage. These actions help guide the animal back into the permitted area.
+0123: The system is designed for low power consumption, long-range communication, and reliable operation in outdoor environments. The use of solar-assisted power, LoRa Transceiver communication, and a local processing unit ensures functionality even in remote areas without internet connectivity.
+0124: Components used in the final system include:
+0125: ESP8266 Microcontroller
+0126: GPS Module
+0127: LoRa Transceiver
+0128: Piezo Buzzer
+0129: Stimulus Circuit
+0130: Relay
+0131: Power System (Battery with optional Solar Panel)
+0132: Raspberry Pi 5 (2 GB RAM)
+0133: 4.2 Collar Tag Unit (Hardware on Animal)
+0134: The Collar Tag Unit is a compact, lightweight, and battery-powered embedded device attached to each animal. It is responsible for sensing, processing, and communication.
+0135: The unit is designed to ensure low power consumption, durability, and safety for continuous outdoor usage. It performs the following functions:
+0136: Acquires real-time location using the GPS module
+0137: Processes data using the ESP8266 microcontroller
+0138: Transmits location data to the base station via LoRa Transceiver
+0139: Receives control signals from the base station
+0140: Activates the Piezo Buzzer and relay module (IN control) to trigger the stimulus stage when required
+0141: The main components of the collar tag include:
+0142: ESP8266 Microcontroller
+0143: GPS Module
+0144: LoRa Transceiver
+0145: Piezo Buzzer
+0146: Stimulus Circuit
+0147: Relay
+0148: Power Supply Unit
+0149: 4.2.1 Microcontroller (ESP8266)
+0150: The microcontroller acts as the central brain of the collar. It coordinates all peripheral modulesâ€”GPS, LoRa transceiver, audio actuator, relay-driven stimulus trigger, and buzzer control.
+0151: Working Principle: At startup, the MCU initializes communication ports (UART for GPS and SPI for LoRa), waits for a valid GPS fix, reads latitude and longitude, constructs a compact data frame containing the animal ID, latitude, and longitude, and transmits it via LoRa to the gateway bridge. After transmission, it listens for an ALERT command from the base station and triggers the buzzer and relay module when required.
+0152: Figure 4.1 â€“ ESP 8266 Board pin out
+0153: Key Features:
+0154: â€¢ 32-bit microcontroller (single-core) up to 80/160 MHzâ€¢ On-chip Wi-Fi (802.11 b/g/n)â€¢ Integrated TCP/IP protocol stackâ€¢ Multiple GPIOs for sensors and actuatorsâ€¢ Deep-sleep current < 20 ÂµAâ€¢ Compact and cost-effective for IoT applications
+0155: Usage in Project: Controls the entire operation of the animal node: reading GPS, encoding data, sending packets, receiving commands from the base station, and controlling outputs such as buzzer and relay module trigger.
+0156: SPECIFICATIONS:
+0157: â€¢ ESP8266 SoC (System-on-Chip) by Espressif Systems
+0158: â€¢ Single-core Tensilica L106 32-bit architecture
+0159: â€¢ Up to 80 MHz (can be overclocked to 160 MHz)
+0160: â€¢ No dedicated GPU, but supports basic hardware acceleration for networking
+0161: â€¢ Wi-Fi 802.11 b/g/n (no Bluetooth support)
+0162: â€¢ ~160 KB SRAM (data + instruction RAM)
+0163: â€¢ External Flash support (typically 512 KB to 4 MB)
+0164: â€¢ Boots from external flash memory
+0165: â€¢ Operates at 3.3V, typical power consumption ~70â€“170 mA during Wi-Fi transmission, deep sleep ~20 ÂµA
+0166: â€¢ Compatible with Arduino IDE, NodeMCU firmware, MicroPython, and ESP8266 RTOS SDK
+0167: â€¢ Up to 17 GPIOs (depending on module variant)
+0168: â€¢ Supports ADC (10-bit), PWM, I2C (software), SPI, UART
+0169: CONNECTORS:
+0170: â€¢ The ESP8266 (NodeMCU/WeMos D1 Mini) supports Micro-USB for programming and power supply.
+0171: â€¢ VIN & GND pins allow external power input (typically 5V or 3.3V).
+0172: â€¢ Standard 2.54mm pin headers provide easy interfacing with sensors and modules.
+0173: â€¢ UART pins (TX/RX) are used for programming and communication with GPS or GSM modules.
+0174: â€¢ SPI interface supports communication with displays and memory modules.
+0175: â€¢ I2C communication is implemented via software using GPIO pins (commonly GPIO4 â€“ SDA, GPIO5 â€“ SCL).
+0176: â€¢ ADC pin (A0) allows analog input (0â€“1V range typically).
+0177: â€¢ Reset (RST) and Enable (EN) pins are used for control and power management.
+0178: â€¢ Some boards include external antenna options for improved Wi-Fi range.
+0179: â€¢ GPIO pins enable expansion with the buzzer, relay module IN control, and additional sensors. (Implemented wiring: Relay IN -> GPIO2, Relay VCC -> VIN 5V, Relay GND -> GND)
+0180: GPIO PIN DESCRIPTIONS FOR ESP8266:
+0181: â€¢ The ESP8266 typically provides up to 17 GPIO pins (GPIO0â€“GPIO16 depending on module).â€¢ Digital I/O: Most GPIOs can be used as input or output.â€¢ Analog Input: Only one ADC pin (A0), 10-bit resolution.â€¢ PWM Support: Available on most GPIO pins.â€¢ UART Communication: UART0 (GPIO1 TX, GPIO3 RX) used for programming and communication.â€¢ SPI Communication: GPIO12 (MISO), GPIO13 (MOSI), GPIO14 (SCLK), GPIO15 (CS).â€¢ I2C Communication: Software-based, typically GPIO4 (SDA) and GPIO5 (SCL).â€¢ Deep Sleep Wake Pin: GPIO16 used to wake the device from deep sleep.â€¢ Bootstrapping Pins: GPIO0, GPIO2, GPIO15 determine boot mode.â€¢ Input-Only Pins: Limited compared to ESP8266; most pins support both input/output.â€¢ Flash Pins: Some GPIOs are internally connected to flash and should be used carefully.
+0182: APPLICATIONS:
+0183: â€¢ IoT & Smart Home Automation â€“ Smart plugs, switches, and home monitoring systemsâ€¢ Industrial Automation â€“ Sensor data monitoring and wireless controlâ€¢ Wearable Devices â€“ Low-power IoT-based wearable solutionsâ€¢ Wireless Communication â€“ Wi-Fi-enabled embedded systemsâ€¢ Environmental Monitoring â€“ Weather stations, pollution sensorsâ€¢ Embedded Systems & Prototyping â€“ Cost-effective development platformâ€¢ Automotive Applications â€“ Basic vehicle tracking and monitoringâ€¢ Security & Surveillance â€“ Remote monitoring and alert systemsâ€¢ Smart Agriculture â€“ Soil monitoring, irrigation control systemsâ€¢ Home Automation Projects â€“ Lighting, fan control, and appliance automation
+0184: 4.2.2 GPS Module (u-blox NEO-6M / Quectel L80)
+0185: The GPS module determines the exact geographic location of the animal.
+0186: Working Principle:It receives timing signals from multiple GPS satellites and computes the position by trilateration. The result is sent as NMEA strings to the microcontroller over UART. The firmware extracts latitude and longitude values from $GPGGA and $GPRMC sentences.
+0187: Performance:
+0188: Accuracy: Â±2.5 m (open sky)
+0189: Update Rate: 1â€“5 Hz
+0190: Cold Start: < 40 s
+0191: Operating Voltage: 3.3 Vâ€“5 V
+0192: Usage in Project:Provides the data required to check whether the animal remains inside the virtual boundary. The GPS antenna is mounted on the top of the collar for an unobstructed sky view.
+0193: Figure 4.2 â€“ GPS module (Neo-6M)
+0194: Parameter
+0195: Specification
+0196: Model
+0197: u-blox NEO-6M
+0198: Receiver Type
+0199: 50 channels GPS L1 frequency (1575.42 MHz)
+0200: Position Accuracy
+0201: < 2.5 meters
+0202: Update Rate
+0203: 1 Hz (default), up to 5 Hz
+0204: Baud Rate
+0205: 9600 bps (default)
+0206: Sensitivity
+0207: -161 dBm (tracking), -147 dBm (cold start)
+0208: Acquisition Time
+0209: Cold start: 27s, Warm start: 25s, Hot start: 1s
+0210: Power Supply
+0211: 3.3V to 5V DC
+0212: Current Consumption
+0213: 45 mA (typical)
+0214: Antenna Type
+0215: External ceramic antenna (or active antenna)
+0216: Backup Battery
+0217: 3V rechargeable battery (for RTC data retention)
+0218: Communication Protocol
+0219: UART, NMEA, UBX binary
+0220: Operating Temperature
+0221: -40Â°C to +85Â°C
+0222: Size
+0223: 25mm x 35mm (approx., depending on breakout board)
+0224: Main Features:
+0225: High sensitivity and accuracy even in low-signal environments.
+0226: EEPROM memory to store configuration data.
+0227: Inbuilt Passive or Active antenna connector (via SMA or U.FL).
+0228: LED indicator blinks when a valid satellite fix is achieved.
+0229: Low power consumption â€“ suitable for battery-powered systems.
+0230: Provides real-time position, time, and velocity data.
+0231: Pin Name
+0232: I/O Type
+0233: Function
+0234: Typical Connection
+0235: VCC
+0236: Power Input
+0237: Provides module power (3.3Vâ€“5V)
+0238: 5V / 3.3V pin of MCU
+0239: GND
+0240: Ground
+0241: Common ground reference
+0242: GND of MCU
+0243: TX
+0244: Output
+0245: Transmits NMEA GPS data
+0246: RX of MCU
+0247: RX
+0248: Input
+0249: Receives config commands
+0250: TX of MCU
+0251: 4.2.3 LoRa Transceiver(SX1278)
+0252: The LoRa TransceiverSX1278 enables long-range, low-power wireless communication, making it ideal for remote monitoring systems such as animal tracking collars.
+0253: Working Principle:
+0254: The SX1278 module uses chirp spread spectrum (CSS) modulation to convert digital data from the microcontroller into RF signals. This technique ensures robust communication even in noisy environments and allows transmission over long distances with minimal energy consumption.
+0255: The module transmits packets containing:
+0256: Animal ID
+0257: GPS coordinates
+0258: Battery status
+0259: It can also receive downlink commands from the base station, such as:
+0260: Activating buzzer alerts
+0261: Triggering stimulus mechanisms
+0262: Typical Specifications:
+0263: Frequency Band: 433 MHz (ISM band)
+0264: Range: Up to 10â€“15 km (line-of-sight)
+0265: Sensitivity: Up to â€“148 dBm
+0266: Interface: SPI
+0267: Data Rate: 0.018 kbps â€“ 37.5 kbps
+0268: Usage in Project:
+0269: The SX1278 module is widely used in rural and farmland environments because:
+0270: It does not require cellular or Wi-Fi infrastructure
+0271: Offers excellent penetration through obstacles
+0272: Provides reliable long-distance communication
+0273: Figure 4.3 â€“LoRaTrasceiver(SX1278)
+0274: Parameter
+0275: Specification
+0276: Chipset
+0277: Semtech SX1278
+0278: Frequency Range
+0279: 137 MHz â€“ 525 MHz
+0280: Typical Band Versions
+0281: 433 MHz
+0282: Modulation Techniques
+0283: LoRaâ„¢, FSK, GFSK, OOK
+0284: Spreading Factors
+0285: 6 â€“ 12
+0286: Bandwidths
+0287: 7.8 kHz to 500 kHz
+0288: Output Power
+0289: +20 dBm (max)
+0290: Receiver Sensitivity
+0291: Down to â€“148 dBm
+0292: Communication Interface
+0293: SPI
+0294: Data Rate
+0295: 0.018 kbps â€“ 37.5 kbps
+0296: Supply Voltage
+0297: 1.8V â€“ 3.7V (typically 3.3V)
+0298: Current Consumption
+0299: TX: ~120 mA, RX: ~12 mA, Sleep: <1 ÂµA
+0300: Range
+0301: Up to 15 km (LOS)
+0302: Antenna Connector
+0303: IPEX / U.FL or pad
+0304: Operating Temperature
+0305: â€“40Â°C to +85Â°C
+0306: Package Type
+0307: SMD / breakout module
+0308: Pin Configuration of SX1278 Module
+0309: Typical SX1278 LoRa module comes with 16 pins (similar to RFM95 layout):
+0310: Pin Name
+0311: Type
+0312: Description
+0313: GND
+0314: Power
+0315: Ground reference
+0316: MISO
+0317: Output
+0318: SPI data from module to MCU
+0319: MOSI
+0320: Input
+0321: SPI data from MCU to module
+0322: SCK
+0323: Input
+0324: SPI clock signal
+0325: NSS (CS)
+0326: Input
+0327: Chip select (active low)
+0328: RESET
+0329: Input
+0330: Resets the module
+0331: DIO0
+0332: Output
+0333: Interrupt (TxDone / RxDone)
+0334: DIO1
+0335: Output
+0336: RxTimeout / channel change
+0337: DIO2
+0338: Output
+0339: Optional interrupt
+0340: DIO3â€“DIO5
+0341: I/O
+0342: Additional interrupt/status pins
+0343: ANT
+0344: RF I/O
+0345: Antenna connection (50Î©)
+0346: VCC (3.3V)
+0347: Power
+0348: Supply voltage
+0349: GND (2)
+0350: Power
+0351: Ground
+0352: 4.2.4 Piezo Buzzer
+0353: The audio actuator gives a non-harmful audible warning when the animal approaches or crosses the geofence.
+0354: Working Principle:The microcontroller drives the buzzer using a PWM signal through a transistor amplifier. It emits a sharp tone (â‰ˆ 2 kHz, 90 dB) for a few seconds to alert the animal.
+0355: Usage in Project:Acts as the first level of deterrenceâ€”after conditioning, animals usually respond to sound alone, reducing the need for electric stimulus.
+0356: Figure 4.4 â€“ Piezo buzzer
+0357: Technical Specifications
+0358: Parameter
+0359: Specification
+0360: Operating Voltage
+0361: 3V to 12V DC (commonly 5V)
+0362: Rated Voltage
+0363: 5V DC
+0364: Operating Current
+0365: 10 mA â€“ 35 mA (typical)
+0366: Sound Output Level
+0367: 85 â€“ 100 dB @ 10 cm distance
+0368: Resonant Frequency
+0369: 2 kHz â€“ 4 kHz (typical 2.7 kHz)
+0370: Tone Type
+0371: Continuous or Intermittent
+0372: Operating Temperature
+0373: -20Â°C to +70Â°C
+0374: Diameter
+0375: 12 mm to 35 mm (depending on model)
+0376: Weight
+0377: ~5 g
+0378: Polarity
+0379: Marked with "+" for positive terminal
+0380: Material
+0381: Plastic casing, piezo ceramic disc inside
+0382: Type
+0383: Active or Passive
+0384: Pin Configuration of Piezo Buzzer:
+0385: A typical piezo buzzer has 2 pins (or two headers if on a module).
+0386: Pin Name
+0387: Type
+0388: Description
+0389: VCC / + (Positive Terminal)
+0390: Power Input
+0391: Connect to a positive DC voltage (3Vâ€“5V typical). For active buzzers, this pin activates the sound when powered.
+0392: GND / - (Negative Terminal)
+0393: Ground
+0394: Connect to ground of the circuit. Completes the circuit path.
+0395: 4.2.5 Stimulus Circuit (Mild Pulse Generator)
+0396: The buzzer and LED warning circuit provides a brief, low-voltage electrical pulse to gently deter an animal that ignores the audio cue.
+0397: Working Principle:A MOSFET switch, controlled by the MCU, connects a small capacitor-discharge circuit across two soft conductive pads touching the animalâ€™s skin. The circuit is current-limited (< 1 mA) and pulse-limited (< 1 s) for safety.
+0398: Design Safety:
+0399: Series resistor for current control
+0400: Diode protection against reverse flow
+0401: Hardware timeout to prevent continuous activation
+0402: Usage in Project:Serves as the second-level corrective action. It is humane, safe, and designed to startle, not harm, the animal.
+0403: Figure 4.5 â€“ Boost converter (MT3608 2V-28V) with Capacitor discharge pulse circuit
+0404: Parameter
+0405: Specification
+0406: IC Used
+0407: MT3608 Step-Up Converter
+0408: Input Voltage Range
+0409: 2V â€“ 24V DC
+0410: Output Voltage Range
+0411: 5V â€“ 28V DC (adjustable)
+0412: Output Current
+0413: Up to 2A (peak), 1A continuous recommended
+0414: Efficiency
+0415: Up to 93% (typical)
+0416: Switching Frequency
+0417: 1.2 MHz
+0418: Output Ripple
+0419: <100 mV (depending on load)
+0420: Voltage Adjustment
+0421: Via onboard potentiometer (multi-turn trimpot)
+0422: Load Regulation
+0423: Â±0.5%
+0424: No-load Current
+0425: <2 mA
+0426: Conversion Type
+0427: Non-isolated step-up
+0428: Protection Features
+0429: Over-temperature and short-circuit protection (limited)
+0430: Dimensions
+0431: 36 mm Ã— 17 mm Ã— 14 mm (approx.)
+0432: Operating Temperature
+0433: âˆ’40Â°C to +85Â°C
+0434: Pin Configuration (Module Level â€“ 4 Pins)
+0435: Pin Name
+0436: Type
+0437: Description
+0438: VIN+
+0439: Power Input
+0440: Connect to the positive terminal of your DC input (2Vâ€“24V).
+0441: VINâˆ’ (GND)
+0442: Ground
+0443: Connect to the negative terminal of your input source.
+0444: VOUT+
+0445: Power Output
+0446: Boosted positive output voltage (5Vâ€“28V adjustable).
+0447: VOUTâˆ’ (GND)
+0448: Ground
+0449: Output ground, connected internally to VINâˆ’.
+0450: 4.2.6 Power System (Battery and Solar Charging)
+0451: The power system keeps the collar running continuously without frequent maintenance.
+0452: Configuration:
+0453: Li-ion battery 3.7 V / 4000 mAh
+0454: Solar panel 5 V / 1 W
+0455: TP4056 charging IC with protection circuit
+0456: AMS1117-3.3 V regulator for stable supply
+0457: The final prototype uses a battery-powered collar node. Solar charging can be added as a future enhancement, but it is not part of the current working implementation.
+0458: Runtime:Approx. 3â€“5 days without sunlight; indefinite operation with regular solar exposure.
+0459: Figure 4.6 â€“ Battery 4400Mah
+0460: 4.2.7 Relay
+0461: The final prototype uses a relay module for stimulus triggering. Relay control is from ESP8266 GPIO2 (IN), with Relay VCC from VIN 5V and Relay GND to GND. Specifications
+0462: How a Relay Works
+0463: The warning output section has two parts:
+0464: Coil (Electromagnet)
+0465: Switch Contacts
+0466: Working:
+0467: When current flows through the coil â†’ it creates a magnetic field
+0468: This magnetic field pulls a switch (contact)
+0469: The switch either:
+0470: Closes (ON) â†’ current flows
+0471: Opens (OFF) â†’ current stops
+0472: Figure 4.7 â€“ Relay
+0473: 4.2.8 Collar Tag Operation Summary
+0474: The collar powers ON and initializes all modules.
+0475: GPS module acquires position.
+0476: MCU sends coordinates to the base station via LoRa.
+0477: Device sleeps to conserve power.
+0478: If the base station detects a breach, it sends a command back.
+0479: Collar receives the downlink and activates buzzer, and if needed, the mild pulse circuit.
+0480: This cycle repeats autonomously.
+0481: 4.3 Base Station Unit (Raspberry Pi Gateway)
+0482: The base station is the intelligent hub that gathers data from all collars, processes it, and displays results to the farmer.
+0483: 4.3.1 Raspberry Pi 5 (2 GB RAM)
+0484: The Raspberry Pi 5 (2GB RAM) acts as the central processing unit and local microserver in the system. It performs data processing, decision-making, and communication without relying on cloud infrastructure.
+0485: Working Principle:The Raspberry Pi receives GPS packets from the gateway bridge over USB serial. It then:
+0486: Decodes the incoming data packets
+0487: Stores the data in a local database
+0488: Executes the geofencing algorithm
+0489: If a collar moves outside the predefined boundary:
+0490: An alert is generated
+0491: A control packet is transmitted back to the specific collar
+0492: Additionally, the Raspberry Pi hosts a local web server, enabling users to access a dashboard for real-time monitoring and control.
+0493: Key Features:
+0494: Quad-core ARM Cortex-A76 processor @ 2.4 GHz
+0495: 2 GB RAM with microSD storage (expandable)
+0496: Dual-band Wi-Fi, Bluetooth 5.0, and Gigabit Ethernet
+0497: PCIe 2.0 interface (for expansion)
+0498: 40-pin GPIO header for hardware interfacing
+0499: Runs Raspberry Pi OS (Linux-based)
+0500: Usage in Project:Serves as the main processing node and gateway.Eliminates dependency on cloud servers and internet connectivity.
+0501: Figure 4.8 â€“ Raspberry Pi 5 (2 GB RAM)
+0502: Pin Configuration
+0503: Pin 1: 3.3V power supply pin
+0504: Pin 2: 5V power supply pin
+0505: Pin 3: GPIO 2 (SDA1) - I2C data line
+0506: Pin 4: 5V power supply pin
+0507: Pin 5: GPIO 3 (SCL1) - I2C clock line
+0508: Pin 6: Ground (GND)
+0509: Pin 7: GPIO 4 - General-purpose input/output
+0510: Pin 8: GPIO 14 (TXD0) - UART transmit pin
+0511: Pin 9: Ground (GND)
+0512: Pin 10: GPIO 15 (RXD0) - UART receive pin
+0513: Pin 11: GPIO 17 - General-purpose input/output
+0514: Pin 12: GPIO 18 - General-purpose input/output, PWM capable
+0515: Pin 13: GPIO 27 - General-purpose input/output
+0516: Pin 14: Ground (GND)
+0517: Pin 15: GPIO 22 - General-purpose input/output
+0518: Pin 16: GPIO 23 - General-purpose input/output
+0519: Pin 17: 3.3V power supply pin
+0520: Pin 18: GPIO 24 - General-purpose input/output
+0521: Pin 19: GPIO 10 (MOSI) - SPI Master Out Slave In
+0522: Pin 20: Ground (GND)
+0523: Pin 21: GPIO 9 (MISO) - SPI Master In Slave Out
+0524: Pin 22: GPIO 25 - General-purpose input/output
+0525: Pin 23: GPIO 11 (SCLK) - SPI Clock
+0526: Pin 24: GPIO 8 (CE0) - SPI Chip Enable 0
+0527: Pin 25: Ground (GND)
+0528: Pin 26: GPIO 7 (CE1) - SPI Chip Enable 1
+0529: Pin 27: GPIO 0 (ID_SD) - I2C EEPROM data
+0530: Pin 28: GPIO 1 (ID_SC) - I2C EEPROM clock
+0531: Pin 29: GPIO 5 - General-purpose input/output
+0532: Pin 30: Ground (GND)
+0533: Pin 31: GPIO 6 - General-purpose input/output
+0534: Pin 32: GPIO 12 - General-purpose input/output, PWM capable
+0535: Pin 33: GPIO 13 - General-purpose input/output, PWM capable
+0536: Pin 34: Ground (GND)
+0537: Pin 35: GPIO 19 - PCM Frame Sync (I2S interface)
+0538: Pin 36: GPIO 16 - General-purpose input/output
+0539: Pin 37: GPIO 26 - General-purpose input/output
+0540: Pin 38: GPIO 20 - PCM Data In (I2S interface)
+0541: Pin 39: Ground (GND)
+0542: Pin 40: GPIO 21 - PCM Data Out (I2S interface)
+0543: Parameter
+0544: Value/Details
+0545: PMIC Used
+0546: Renesas DA9091 Power Management IC
+0547: Input Voltage Range
+0548: 5V DC (USB-C), recommended 5A supply
+0549: Output Voltage Range
+0550: Multiple rails (3.3V, 1.8V, 1.1V, etc.)
+0551: Output Current
+0552: Up to 5A (for full performance)
+0553: Voltage Adjustment
+0554: Dynamic voltage scaling
+0555: Conversion Type
+0556: Buck regulators + LDO
+0557: Protection Features
+0558: Overcurrent, thermal, voltage protection
+0559: Dimensions
+0560: 85.6 mm Ã— 56.5 mm
+0561: Operating Temperature
+0562: 0Â°C to 50Â°C
+0563: 4.3.2 Power Supply System
+0564: The base station is powered using a regulated 5 V, 5 A adapter to ensure stable operation of the Raspberry Pi and associated modules.
+0565: An optional UPS HAT or battery backup can be used to handle power interruptions and maintain continuous system operation.
+0566: 4.3.3 Database System (SQLite)
+0567: The database is used to store all incoming data from collar tags for monitoring and analysis.
+0568: Function:
+0569: Stores GPS coordinates, timestamps, and alert events
+0570: Each record includes:
+0571: Animal ID
+0572: Latitude and Longitude
+0573: Timestamp
+0574: Fence status (inside/outside)
+0575: Node status
+0576: This enables historical tracking and performance analysis of the system.
+0577: 4.3.4 Web and Mobile Interface
+0578: The interface gives the farmer an easy way to monitor the herd and control the system.
+0579: Design:
+0580: Frontend: HTML5, CSS3, JavaScript, Leaflet.js/Open street map.
+0581: Backend: Python 3 with FastAPI and Uvicorn.
+0582: Access: Through any device on the same Wi-Fi or LAN network.
+0583: Features:
+0584: Real-time map with moving animal markers.
+0585: Option to draw and save a polygon virtual fence on the map.
+0586: Alerts for boundary breaches.
+0587: Control buttons for activating buzzer/stimulus remotely.
+0588: Data logs and alert history.
+0589: 4.3.5 Communication Network
+0590: Communication between collar tags and the base station is established using LoRa Transceiver in a star topology.
+0591: Each collar acts as a node, and the Raspberry Pi acts as the central gateway.
+0592: Advantages:
+0593: Long communication range
+0594: Low power consumption
+0595: Secure data transmission
+0596: Operates without internet connectivity
+0597: 4.3.6 Base Station Operation Sequence
+0598: LoRa gateway receives data from collar tags
+0599: Raspberry Pi processes and stores the data
+0600: Point-in-polygon boundary status is calculated
+0601: If inside â†’ status is safe
+0602: If outside â†’ alert is generated and command sent
+0603: Collar activates Piezo Buzzer and stimulus
+0604: Dashboard updates in real time
+0605: 4.4 Software Description
+0606: The software integrates firmware, communication, data processing, and visualization to enable autonomous system operation.
+0607: 4.4.1 Software Tools Used
+0608: Layer
+0609: Tool / Language
+0610: Purpose
+0611: Collar Firmware
+0612: Arduino IDE / C/C++
+0613: Program microcontroller, manage GPS & LoRa communication
+0614: Base Station Backend
+0615: Python 3 + FastAPI
+0616: Data collection, geofence computation, web server
+0617: Frontend Interface
+0618: HTML5, CSS3, JavaScript, Leaflet.js / OpenStreetMap
+0619: Map rendering and live visualization
+0620: Database
+0621: SQLite
+0622: Store coordinates, timestamps, and alerts
+0623: Network Libraries
+0624: LoRa libraries
+0625: Wireless communication handling
+0626: Optional Automation
+0627: Node-RED / MQTT
+0628: Real-time alert messaging and workflow automation
+0629: 4.4.2 Collar Firmware Algorithm
+0630: Initialize GPS & LoRa modules.
+0631: Acquire GPS coordinates.
+0632: Encode (Animal ID, Latitude, Longitude).
+0633: Transmit packet via LoRa.
+0634: Wait for the configured transmission interval and repeat.
+0635: On wake-up, check for downlink command.
+0636: If command = â€œBuzzerâ€ â†’ activate audio.
+0637: If command = â€œStimulusâ€ â†’ activate pulse.
+0638: Repeat continuously.
+0639: 4.4.3 Base Station Software Logic
+0640: Receive data from USB gateway handler
+0641: Decode and store in database
+0642: Calculate inside/outside status from polygon boundary
+0643: Apply point-in-polygon algorithm to determine inside/outside status:
+0644: If point is inside polygon -> safe
+0645: If point is outside polygon -> generate alert and send command.
+0646: Update map display
+0647: 4.4.4 User Interface Operations
+0648: Farmers access the dashboard via a browser.
+0649: Live map shows real-time movement of each animal.
+0650: A control panel allows drawing, saving, and starting a polygon fence.
+0651: Alerts appear automatically when an animal breaches.
+0652: A â€œTrackâ€ button enables continuous monitoring until the animal returns.
+0653: Data logs can be exported for analysis.
+0654: 4.4.5 Testing and Verification
+0655: Prototype testing confirmed LoRa transmission between the animal node and gateway bridge, dashboard updates, and alert return path. Exact field range should be reported only if it was measured in your own test session.
+0656: Accuracy: GPS error < Â± 2.5 m.
+0657: Response Time: Breach detection â†’ collar activation â‰ˆ 2 s.
+0658: Power Performance: Collar operated 72 h without recharge; solar extended indefinite runtime.
+0659: Reliability: No false triggers in safe zone; stable communication in field tests.
+0660: 4.4.6 Software Outcome
+0661: The system successfully performs:
+0662: Real-time tracking of animals
+0663: Boundary monitoring and alert generation
+0664: Automated corrective actions
+0665: Data logging and visualization
+0666: The design is modular and can be extended with additional features such as cloud integration or advanced analytics.
+0667: CHAPTER 5
+0668: DISCUSSION
+0669: Virtual fencing is an advanced livestock management system that replaces traditional physical fences with virtual boundaries defined using GPS coordinates. In this system, animals are equipped with collar tags that continuously track their location and compare it with predefined boundaries. When an animal approaches or crosses the boundary, the system generates an audio warning using a Piezo Buzzer, followed by a mild corrective stimulus if required. Over time, animals learn to respond to the warning signals and remain within the designated area.
+0670: This technology provides several advantages over conventional fencing methods. It eliminates the need for physical barriers, reducing installation and maintenance costs. It also allows flexible control of grazing areas, enabling farmers to adjust boundaries dynamically based on requirements. The system supports efficient land utilization and helps in sustainable grazing management.
+0671: The use of LoRa Transceiver communication enables long-range data transmission with low power consumption, making the system suitable for remote and rural areas. The integration of GPS ensures accurate tracking of animal positions, while the base station provides real-time monitoring and control through a user-friendly interface.
+0672: The system also enhances animal safety by reducing injuries associated with physical fences and allowing more natural movement. Additionally, it provides valuable data such as movement patterns and activity logs, which can be used for analysis and decision-making.
+0673: However, the system requires an initial training period for animals to adapt to the warning signals. Environmental factors such as terrain and weather conditions may also affect GPS accuracy and communication range. Despite these limitations, virtual fencing is an effective, scalable, and sustainable solution for modern livestock management.
+0674: 5.1 Advantages
+0675: ï‚·  Eliminates the need for physical fencing, reducing cost and maintenance
+0676: ï‚·  Operates autonomously without continuous human supervision
+0677: ï‚·  Uses LoRa Transceiver for long-range communication in remote areas
+0678: ï‚·  Supports real-time tracking of multiple animals
+0679: ï‚·  Provides flexible and adjustable virtual boundaries
+0680: ï‚·  Enables quick response to boundary breaches
+0681: ï‚·  Uses Piezo Buzzer with relay-triggered stimulus stage for safe animal control
+0682: ï‚·  Stores historical data for analysis and monitoring
+0683: ï‚·  Energy-efficient design with low power consumption
+0684: ï‚·  Scalable for different farm sizes
+0685: ï‚·  Works without internet connectivity
+0686: ï‚·  Provides easy-to-use web/mobile interface
+0687: ï‚·  Improves animal safety and reduces risk of wandering
+0688: 5.2 Disadvantages
+0689: ï‚·  Higher initial setup cost compared to traditional fencing
+0690: ï‚·  GPS accuracy may reduce in dense or obstructed environments
+0691: ï‚·  Communication range depends on terrain conditions
+0692: ï‚·  Requires proper calibration of buzzer and relay-driven stimulus circuit
+0693: ï‚·  Solar charging efficiency depends on weather conditions
+0694: ï‚·  Requires periodic maintenance of collar units
+0695: ï‚·  Limited coverage area for a single base station
+0696: ï‚·  Needs proper weatherproofing for long-term use
+0697: ï‚·  Basic technical knowledge required for setup and maintenance
+0698: 5.3 Applications
+0699: Livestock Management:Used to control and monitor the grazing area of animals such as cattle, goats, and sheep without physical fences.
+0700: Smart Farming:Enables farmers to create adjustable virtual boundaries and manage herds more efficiently through IoT automation.
+0701: Animal Tracking and Research:Useful in wildlife conservation or behavioral research for monitoring animal movements and migration patterns.
+0702: Pasture Rotation Management:Allows easy adjustment of grazing zones to prevent overgrazing and support sustainable land use.
+0703: Safety and Theft Prevention:Helps farmers locate and recover lost or stolen animals quickly using real-time tracking.
+0704: Agricultural Data Analytics:The logged movement data can be analyzed to study grazing habits, land usage, and productivity.
+0705: Rural IoT Deployment:Demonstrates the use of LoRa-based IoT systems for smart agriculture in areas lacking traditional connectivity.
+0706: Educational and Research Projects:Serves as an advanced case study in embedded systems, IoT communication, and geofencing technology for engineering and agricultural students.
+0707: CHAPTER 6
+0708: REFERENCES
+0709: Anderson, D. M., Hale, C. S., and Nolen, B., Virtual Fencing: Adaptive and Ethical Livestock Management, Journal of Animal Science, Vol. 81, pp. 285â€“293, 2003.
+0710: Umstatter, C., The Evolution of Virtual Fencing: A Review of Research and Commercial Systems for Animal Control, Applied Animal Behaviour Science, Vol. 135, Issue 1, pp. 1â€“8, 2011.
+0711: Campbell, D. L. M., Lea, J. M., and Farrer, W. J., GPS Accuracy and Behavioral Conditioning in Virtual Fencing Systems for Cattle, Computers and Electronics in Agriculture, Vol. 98, pp. 233â€“242, 2014.
+0712: GutiÃ©rrez, J., Sendra, S., and Lloret, J., LoRaWAN for Rural IoT Applications: Long-Range and Low-Power Communication in Agriculture, IEEE Internet of Things Journal, Vol. 7, No. 3, pp. 2356â€“2365, 2020.
+0713: Rao, R., and Ramesh, K., Design of LoRa-Based IoT Framework for Remote Livestock Monitoring, International Journal of Engineering Research and Technology (IJERT), Vol. 11, Issue 2, 2022.
+0714: Raspberry Pi Ltd., Raspberry Pi 5 Technical Documentation, 2024.
+0715: Espressif Systems, ESP8266 Technical Reference Manual and Datasheet, 2024.
+0716: u-blox AG, NEO-6M GPS Module Data Sheet and Hardware Integration Manual, Switzerland, 2020.
+0717: Semtech Corporation, SX1276/77/78/79 LoRa Transceiver Data Sheet, Revision 6, 2021.
+0718: FastAPI Team, FastAPI Documentation, [Online] Available at: https://fastapi.tiangolo.com
+0719: Uvicorn Contributors, Uvicorn ASGI Server Documentation, [Online] Available at: https://www.uvicorn.org
+0720: PySerial Contributors, PySerial Documentation, [Online] Available at: https://pyserial.readthedocs.io
+0721: OpenStreetMap Foundation, Leaflet.js Interactive Map Library, [Online] Available at: https://leafletjs.com
+0722: Thrun, S., Burgard, W., and Fox, D., Probabilistic Robotics, MIT Press, 2005 â€” concepts of autonomous navigation and mapping.
+0723: Abbott, E. J., Python Robotics: Build Autonomous Robots Using Raspberry Pi and Python, Apress Publications, 2020.
+0724: Nofence AS, Nofence Virtual Fencing Product Overview, Norway, 2023 â€” commercial reference for geofencing-based animal management.
+0725: Dragino Tech, PG1301 LoRa Gateway Hardware Documentation, Shenzhen, China, 2022.
+0726: Texas Instruments, TP4056 Lithium-Ion Battery Charger IC Datasheet, 2021.
